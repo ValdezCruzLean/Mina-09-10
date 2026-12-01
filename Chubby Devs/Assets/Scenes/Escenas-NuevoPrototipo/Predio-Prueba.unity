@@ -2441,6 +2441,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4459864850019384738, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2041665853}
+    - targetCorrespondingSourceObject: {fileID: 4459864850019384738, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 117921525}
     - targetCorrespondingSourceObject: {fileID: 2308565604937717786, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
       insertIndex: 0
       addedObject: {fileID: 1356238263}
@@ -6423,6 +6426,53 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 117148235}
   m_Mesh: {fileID: -3466107738135759005, guid: e11b87f458b517144bce9708a483e250, type: 3}
+--- !u!1 &117921524
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 117921525}
+  - component: {fileID: 117921526}
+  m_Layer: 0
+  m_Name: UsarAguaBendita
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &117921525
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117921524}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 817032546}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &117921526
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117921524}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61ba8e76d7f19ab44a74390e4c20ac37, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  camaraJugador: {fileID: 1082819078}
+  inventario: {fileID: 136177886}
+  distanciaUso: 5
 --- !u!1 &124124495
 GameObject:
   m_ObjectHideFlags: 0
@@ -19495,6 +19545,9 @@ MonoBehaviour:
   velocidadPersecucionFinal: 6
   giroPersecucionFinal: 720
   distanciaTrampa: 1.5
+  animatorBruja: {fileID: 441550013}
+  animacionCaida: DEATH
+  tiempoAnimacionCaida: 2
 --- !u!195 &441550003
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -19545,6 +19598,11 @@ MonoBehaviour:
   bloodVisibleTime: 0.25
   bloodDelay: 0.2
   efectoVision: {fileID: 1082819088}
+--- !u!95 &441550013 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 4419642270324495403, guid: 074a96117f3d4ee4eaf8c9e1c8076cd4, type: 3}
+  m_PrefabInstance: {fileID: 1379540524}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &444827965
 GameObject:
   m_ObjectHideFlags: 0
@@ -64392,6 +64450,10 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4419642270324495403, guid: 074a96117f3d4ee4eaf8c9e1c8076cd4, type: 3}
+      propertyPath: m_Avatar
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 6997866439178777831, guid: 074a96117f3d4ee4eaf8c9e1c8076cd4, type: 3}
       propertyPath: m_Resource
       value: 
@@ -105064,7 +105126,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6560467324331423659, guid: 06469da7aee92a442a8c15366f170f78, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -391.2472
+      value: -391.75
       objectReference: {fileID: 0}
     - target: {fileID: 6560467324331423659, guid: 06469da7aee92a442a8c15366f170f78, type: 3}
       propertyPath: m_LocalPosition.y
@@ -126984,7 +127046,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6629754968941243374, guid: 880aacda45c65cc41b82c2e6dfcfe47c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -392.341
+      value: -394.053
       objectReference: {fileID: 0}
     - target: {fileID: 6629754968941243374, guid: 880aacda45c65cc41b82c2e6dfcfe47c, type: 3}
       propertyPath: m_LocalPosition.y
@@ -127022,8 +127084,7 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 0}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
