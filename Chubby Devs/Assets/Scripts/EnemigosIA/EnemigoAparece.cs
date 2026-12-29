@@ -11,6 +11,7 @@ public class EnemigoAparece : MonoBehaviour
         Acechando,        // Visible, persigue al jugador y puede atacar
         Observando,       // Visible, quieta, mirando al jugador
         PersecucionFinal, // El jugador tiene los 3 objetos
+        Espantada,        // Huye brevemente por la ruda, después retoma la persecución
         Atrapada,         // Cayó en las espinas, espera el agua bendita
         Derrotada,
         Jumpscare         // Atrapó al jugador
@@ -38,6 +39,12 @@ public class EnemigoAparece : MonoBehaviour
     public float giroPersecucionFinal = 720f;
     public float distanciaTrampa = 1.5f;
 
+    [Header("Ruda")]
+    [Tooltip("Segundos que la ruda mantiene alejada a la bruja")]
+    public float duracionEspanto = 5f;
+    [Tooltip("Metros que se aleja del jugador")]
+    public float distanciaHuida = 12f;
+
     [Header("Animaciones de la Bruja")]
     public Animator animatorBruja;
     public string animacionCorrer = "RUN";
@@ -45,6 +52,9 @@ public class EnemigoAparece : MonoBehaviour
     public string animacionCaida = "DEATH";
 
     private Estado estado = Estado.Dormida;
+    // Espantada sigue contando como persecución: solo es una pausa
+    public bool EnPersecucionFinal => estado == Estado.PersecucionFinal || estado == Estado.Espantada;
+
     private int ataqueElegido;
     private bool yaAtacoEnEstaAparicion = false;
     private Coroutine cicloApariciones;
@@ -92,6 +102,10 @@ public class EnemigoAparece : MonoBehaviour
                 {
                     ComprobarEspinas();
                 }
+                break;
+
+            case Estado.Espantada:
+                ComprobarEspinas();
                 break;
         }
     }
@@ -297,6 +311,88 @@ public class EnemigoAparece : MonoBehaviour
         }
 
         Debug.Log("¡¡¡PERSECUCIÓN FINAL INICIADA!!!");
+    }
+
+    // Devuelve true si la ruda hizo efecto
+    public bool RecibirRuda()
+    {
+        if (estado != Estado.PersecucionFinal || !agente.enabled || !agente.isOnNavMesh)
+        {
+            return false;
+        }
+
+        StartCoroutine(Espantar());
+        return true;
+    }
+
+    IEnumerator Espantar()
+    {
+        estado = Estado.Espantada;
+        Debug.Log("¡La ruda espantó a la bruja!");
+
+        agente.ResetPath();
+        if (BuscarPuntoHuida(out Vector3 destino))
+        {
+            agente.SetDestination(destino);
+        }
+
+        float tiempoRestante = duracionEspanto;
+        bool llego = false;
+
+        while (tiempoRestante > 0f && estado == Estado.Espantada)
+        {
+            // Al llegar se queda mirando al jugador hasta que pase el efecto
+            if (!llego && !agente.pathPending && agente.remainingDistance <= agente.stoppingDistance + 0.5f)
+            {
+                llego = true;
+                agente.ResetPath();
+                ReproducirAnimacion(animacionQuieta);
+            }
+
+            if (llego)
+            {
+                MirarAlJugador();
+            }
+
+            tiempoRestante -= Time.deltaTime;
+            yield return null;
+        }
+
+        // Pudo haber caído en las espinas mientras huía
+        if (estado == Estado.Espantada)
+        {
+            estado = Estado.PersecucionFinal;
+            ReproducirAnimacion(animacionCorrer);
+            Debug.Log("La bruja retoma la persecución.");
+        }
+    }
+
+    // Prueba primero en dirección opuesta al jugador y después hacia los costados
+    bool BuscarPuntoHuida(out Vector3 destino)
+    {
+        destino = transform.position;
+        if (jugador == null) return false;
+
+        Vector3 direccion = transform.position - jugador.position;
+        direccion.y = 0f;
+        direccion.Normalize();
+
+        NavMeshPath camino = new NavMeshPath();
+
+        foreach (float angulo in new float[] { 0f, 45f, -45f, 90f, -90f })
+        {
+            Vector3 punto = transform.position + Quaternion.Euler(0f, angulo, 0f) * direccion * distanciaHuida;
+
+            if (NavMesh.SamplePosition(punto, out NavMeshHit hit, 4f, agente.areaMask) &&
+                agente.CalculatePath(hit.position, camino) &&
+                camino.status == NavMeshPathStatus.PathComplete)
+            {
+                destino = hit.position;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     void ComprobarEspinas()

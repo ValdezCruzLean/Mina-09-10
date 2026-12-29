@@ -25,7 +25,7 @@ public class ColocarEspinas : MonoBehaviour
             return;
         }
 
-        if (inventario.slotSeleccionado == 1)
+        if (inventario.TieneSeleccionado(TipoObjeto.Espinas))
         {
             if (Input.GetKeyDown(KeyCode.Mouse0))
             {
@@ -38,6 +38,13 @@ public class ColocarEspinas : MonoBehaviour
                     ConfirmarColocacion();
                 }
             }
+        }
+        else if (colocandoEspinas)
+        {
+            // Cambió a otro objeto: se cancela la previsualización
+            Destroy(previewActual);
+            previewActual = null;
+            colocandoEspinas = false;
         }
 
         if (colocandoEspinas)

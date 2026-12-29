@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 public class InventarioJugador : MonoBehaviour
 {
@@ -13,7 +14,8 @@ public class InventarioJugador : MonoBehaviour
 
     public Sprite iconoEspinas;
     public Sprite iconoAguaBendita;
-    public Sprite iconoObjeto3;
+    [FormerlySerializedAs("iconoObjeto3")]
+    public Sprite iconoRuda;
 
     public GameObject seleccionSlot1;
     public GameObject seleccionSlot2;
@@ -106,9 +108,9 @@ public class InventarioJugador : MonoBehaviour
         {
             imagen.sprite = iconoAguaBendita;
         }
-        else if (tipo == TipoObjeto.Objeto3)
+        else if (tipo == TipoObjeto.Ruda)
         {
-            imagen.sprite = iconoObjeto3;
+            imagen.sprite = iconoRuda;
         }
 
         imagen.gameObject.SetActive(true);
@@ -132,6 +134,24 @@ public class InventarioJugador : MonoBehaviour
         {
             seleccionSlot3.SetActive(true);
         }
+    }
+
+    // Indica si el objeto del slot seleccionado es del tipo pedido
+    public bool TieneSeleccionado(TipoObjeto tipo)
+    {
+        GameObject objeto = null;
+
+        if (slotSeleccionado == 1) objeto = objetoSlot1;
+        else if (slotSeleccionado == 2) objeto = objetoSlot2;
+        else if (slotSeleccionado == 3) objeto = objetoSlot3;
+
+        if (objeto == null)
+        {
+            return false;
+        }
+
+        ObjetoInventario datos = objeto.GetComponent<ObjetoInventario>();
+        return datos != null && datos.tipo == tipo;
     }
 
     public void ConsumirObjetoSeleccionado()
