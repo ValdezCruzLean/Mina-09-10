@@ -4,271 +4,237 @@ using System.Collections;
 
 public class EnemigoAparece : MonoBehaviour
 {
+    private enum Estado
+    {
+        Dormida,          // Todavía no se activó la IA
+        Oculta,           // Entre una aparición y la siguiente
+        Acechando,        // Visible, persigue al jugador y puede atacar
+        Observando,       // Visible, quieta, mirando al jugador
+        PersecucionFinal, // El jugador tiene los 3 objetos
+        Atrapada,         // Cayó en las espinas, espera el agua bendita
+        Derrotada,
+        Jumpscare         // Atrapó al jugador
+    }
+
     public Transform jugador;
     public float distanciaAparicion = 10f;
-    public float tiempoEntreApariciones = 15f; 
+    public float tiempoEntreApariciones = 15f;
+    public float duracionAparicion = 12f;
 
-    /*[Header("Mecánica de Lámpara")]
-    public Lamp lamparaJugador; 
-    public float distanciaApagarLuz = 3.5f;*/
+    [Header("Comportamiento por Aparición")]
+    [Tooltip("0 = siempre persigue, 1 = siempre se queda quieta mirando")]
+    [Range(0f, 1f)]
+    public float probabilidadObservar = 0.5f;
 
     [Header("Mecánica de Ataques por Cercanía")]
     public float distanciaEfecto = 3.5f;
     public Lamp lamparaJugador;
     public EfectoVisionJugador efectoVision;
     public EfectoConfusionCamara confusionCamara;
-    //public EfectoControlesInvertidos efectoControles;
-    //private bool yaSaboteoEnEstaAparicion = false;
-    private int ataqueElegido; 
-    private bool yaAtacoEnEstaAparicion = false;
-    
-    private NavMeshAgent agente;
-    private Renderer[] renderers;
+
     [Header("Persecución Final")]
     public InventarioJugador inventario;
     public float velocidadPersecucionFinal = 6f;
     public float giroPersecucionFinal = 720f;
-
-    private Coroutine cicloApariciones;
-    private bool persecucionFinal = false;
-    //private bool estaAcechando = true;
-    private bool estaAcechando = false;
-
-    private JumpTrigger miJumpscare;
-
-    private bool iaActivada = false;
-    private Collider miCollider;
-    private AudioSource miAudioSource;
-
-    private bool encuentroFinalIniciado = false;
-    private bool atrapada = false;
-    private bool puedeRecibirAgua = false;
     public float distanciaTrampa = 1.5f;
 
     [Header("Animaciones de la Bruja")]
     public Animator animatorBruja;
-
+    public string animacionCorrer = "RUN";
+    public string animacionQuieta = "IDLE";
     public string animacionCaida = "DEATH";
-    //public string animacionAtrapada = "ATRAPADA";
 
-    public float tiempoAnimacionCaida = 1.5f;
+    private Estado estado = Estado.Dormida;
+    private int ataqueElegido;
+    private bool yaAtacoEnEstaAparicion = false;
+    private Coroutine cicloApariciones;
+
+    private NavMeshAgent agente;
+    private Renderer[] renderers;
+    private JumpTrigger miJumpscare;
+    private Collider miCollider;
+    private AudioSource miAudioSource;
 
     void Start()
     {
         agente = GetComponent<NavMeshAgent>();
-        renderers = GetComponentsInChildren<Renderer>();   
-
+        renderers = GetComponentsInChildren<Renderer>();
         miJumpscare = GetComponent<JumpTrigger>();
         miCollider = GetComponent<Collider>();
-
         miAudioSource = GetComponent<AudioSource>();
 
-        //StartCoroutine(CicloApariciones());
         CambiarVisibilidad(false);
-        estaAcechando = false;
     }
+
+    void Update()
+    {
+        // Solo desde el ciclo normal: nunca dormida, atrapada ni derrotada
+        if (EnCicloNormal() && InventarioCompleto())
+        {
+            IniciarPersecucionFinal();
+        }
+
+        switch (estado)
+        {
+            case Estado.Acechando:
+                if (PerseguirJugador())
+                {
+                    ChequearDistanciaAtaque();
+                }
+                break;
+
+            case Estado.Observando:
+                MirarAlJugador();
+                break;
+
+            case Estado.PersecucionFinal:
+                if (PerseguirJugador())
+                {
+                    ComprobarEspinas();
+                }
+                break;
+        }
+    }
+
+    bool EnCicloNormal()
+    {
+        return estado == Estado.Oculta || estado == Estado.Acechando || estado == Estado.Observando;
+    }
+
+    bool InventarioCompleto()
+    {
+        return inventario != null &&
+            inventario.objetoSlot1 != null &&
+            inventario.objetoSlot2 != null &&
+            inventario.objetoSlot3 != null;
+    }
+
+    // ---------- Ciclo de apariciones ----------
 
     public void ActivarIA()
     {
-        if (!iaActivada)
-        {
-            iaActivada = true;
-            //StartCoroutine(CicloApariciones());
-            cicloApariciones = StartCoroutine(CicloApariciones());
-        }
-    }
-    public void IniciarPersecucionFinal()
-    {
-        if (persecucionFinal)
+        if (estado != Estado.Dormida)
         {
             return;
         }
 
-        persecucionFinal = true;
+        estado = Estado.Oculta;
+        cicloApariciones = StartCoroutine(CicloApariciones());
+    }
 
-        if (cicloApariciones != null)
+    IEnumerator CicloApariciones()
+    {
+        while (true)
         {
-            StopCoroutine(cicloApariciones);
-        }
+            Aparecer();
+            yield return new WaitForSeconds(duracionAparicion);
 
+            CambiarVisibilidad(false);
+            estado = Estado.Oculta;
+            yield return new WaitForSeconds(tiempoEntreApariciones);
+        }
+    }
+
+    void Aparecer()
+    {
+        TeletransportarCercaDelJugador();
         CambiarVisibilidad(true);
 
-        estaAcechando = true;
-
-        agente.speed = velocidadPersecucionFinal;
-        agente.angularSpeed = giroPersecucionFinal;
-        agente.acceleration = 30f;
-        agente.isStopped = false;
+        if (Random.value < probabilidadObservar)
+        {
+            estado = Estado.Observando;
+            MirarAlJugador();
+            ReproducirAnimacion(animacionQuieta);
+            Debug.Log("🎲 [Aparición] La bruja eligió: quedarse mirando.");
+        }
+        else
+        {
+            estado = Estado.Acechando;
+            ataqueElegido = Random.Range(0, 3);
+            yaAtacoEnEstaAparicion = false;
+            ReproducirAnimacion(animacionCorrer);
+            Debug.Log("🎲 [Aparición] La bruja eligió: perseguir.");
+        }
 
         if (miAudioSource != null)
         {
             miAudioSource.Play();
         }
-
-        Debug.Log("¡¡¡PERSECUCIÓN FINAL INICIADA!!!");
     }
 
-    public void TerminarPersecucionFinal()
+    void DetenerCiclo()
     {
-        if (!persecucionFinal)
+        if (cicloApariciones != null)
         {
-            return;
+            StopCoroutine(cicloApariciones);
+            cicloApariciones = null;
         }
-
-        persecucionFinal = false;
-        encuentroFinalIniciado = true;
-        estaAcechando = false;
-
-        if (agente != null)
-        {
-            agente.isStopped = true;
-        }
-
-        Debug.Log("Persecución final terminada. Comienza el encuentro con la bruja.");
-    }
- 
-    public void AtraparBruja()
-    {
-        if (atrapada)
-        {
-            return;
-        }
-
-        atrapada = true;
-        puedeRecibirAgua = true;
-
-        estaAcechando = false;
-
-        if (agente != null)
-        {
-            agente.isStopped = true;
-            agente.velocity = Vector3.zero;
-        }
-
-        if (animatorBruja != null)
-        {
-            animatorBruja.Play(animacionCaida, 0, 0f);
-            animatorBruja.Update(0f);
-            Debug.Log("Animación de caída iniciada.");
-
-            //StartCoroutine(AnimacionBrujaAtrapada());
-        }
-        else
-        {
-            Debug.LogError("No está asignado el Animator de la bruja.");
-        }
-
-        Debug.Log("¡La bruja quedó atrapada en las espinas!");
     }
 
-    public void RecibirAguaBendita(InventarioJugador inventarioJugador)
+    void TeletransportarCercaDelJugador()
     {
-        if (!puedeRecibirAgua)
+        if (jugador == null) return;
+
+        Vector2 circuloAleatorio = Random.insideUnitCircle.normalized * distanciaAparicion;
+        Vector3 posicionObjetivo = new Vector3(jugador.position.x + circuloAleatorio.x, jugador.position.y, jugador.position.z + circuloAleatorio.y);
+
+        NavMeshHit hit;
+        if (NavMesh.SamplePosition(posicionObjetivo, out hit, 5f, agente.areaMask))
         {
-            return;
-        }
-
-        puedeRecibirAgua = false;
-
-        inventarioJugador.ConsumirObjetoSeleccionado();
-
-        Debug.Log("¡La bruja recibió el Agua Bendita!");
-        DerrotarBruja();
-    }
-
-    void DerrotarBruja()
-    {
-        atrapada = true;
-        persecucionFinal = false;
-        estaAcechando = false;
-
-        if (agente != null)
-        {
-            agente.isStopped = true;
-            agente.velocity = Vector3.zero;
+            agente.enabled = true;
+            agente.Warp(hit.position);
             agente.enabled = false;
         }
+    }
 
-        if (miCollider != null)
+    // ---------- Movimiento ----------
+
+    // Devuelve false si no puede moverse (agente apagado o fuera del NavMesh)
+    bool PerseguirJugador()
+    {
+        if (jugador == null || !agente.enabled || !agente.isOnNavMesh)
         {
-            miCollider.enabled = false;
+            return false;
         }
 
-        CambiarVisibilidad(false);
-
-        Debug.Log("¡La bruja fue derrotada!");
+        agente.SetDestination(jugador.position);
+        return true;
     }
 
-    void Update()
+    void MirarAlJugador()
     {
-        if (!persecucionFinal && !encuentroFinalIniciado && inventario != null &&
-        inventario.objetoSlot1 != null &&
-        inventario.objetoSlot2 != null &&
-        inventario.objetoSlot3 != null)
-        {
-            IniciarPersecucionFinal();
-        }
-        
-        if (iaActivada && estaAcechando && agente.enabled && agente.isOnNavMesh && jugador != null)
-        {
-            agente.SetDestination(jugador.position);
+        if (jugador == null) return;
 
-            //ChequearDistanciaAtaque();
-            if (persecucionFinal)
-            {
-                ComprobarEspinas();
-            }
-            else
-            {
-                ChequearDistanciaAtaque();
-            }
+        Vector3 direccion = jugador.position - transform.position;
+        direccion.y = 0f; // Gira solo en horizontal, sin inclinarse
+
+        if (direccion.sqrMagnitude > 0.001f)
+        {
+            transform.rotation = Quaternion.LookRotation(direccion);
         }
     }
-    void ComprobarEspinas()
-{
-    if (atrapada)
-    {
-        return;
-    }
 
-    TrampaEspinas trampa = FindFirstObjectByType<TrampaEspinas>();
-
-    if (trampa == null)
-    {
-        return;
-    }
-
-    float distancia = Vector3.Distance(transform.position, trampa.transform.position);
-
-    if (distancia <= distanciaTrampa)
-    {
-        AtraparBruja();
-    }
-}
-
+    // ---------- Ataques ----------
 
     void ChequearDistanciaAtaque()
     {
         if (yaAtacoEnEstaAparicion) return;
 
-        float distanciaActual = Vector3.Distance(transform.position, jugador.position);
+        if (Vector3.Distance(transform.position, jugador.position) > distanciaEfecto) return;
 
-        if (distanciaActual <= distanciaEfecto)
+        yaAtacoEnEstaAparicion = true;
+
+        switch (ataqueElegido)
         {
-            yaAtacoEnEstaAparicion = true;
-
-            switch (ataqueElegido)
-            {
-                case 0:
-                    AtaqueApagarLampara();
-                    break;
-                case 1:
-                    AtaqueAfectarVision();
-                    break;
-                case 2:
-                    AtaqueInvertirControles();
-                    break;
-            }
+            case 0:
+                AtaqueApagarLampara();
+                break;
+            case 1:
+                AtaqueAfectarVision();
+                break;
+            case 2:
+                AtaqueConfundirCamara();
+                break;
         }
     }
 
@@ -276,13 +242,13 @@ public class EnemigoAparece : MonoBehaviour
     {
         if (lamparaJugador != null && lamparaJugador.lamparaEncendida)
         {
-            lamparaJugador.Invoke("ApagarLuz", 0f); 
+            lamparaJugador.Invoke("ApagarLuz", 0f);
 
             if (lamparaJugador.canvasFosforos != null)
             {
                 lamparaJugador.canvasFosforos.RestarFosforo();
             }
-            
+
             if (TimeLight.Instance != null)
             {
                 TimeLight.Instance.VaciarTemporizador();
@@ -300,82 +266,123 @@ public class EnemigoAparece : MonoBehaviour
         }
     }
 
-    //Afecta la camara para dar la impresion de una confusion o mareo
-    void AtaqueInvertirControles()
+    // Sacude la cámara para dar la impresión de confusión o mareo
+    void AtaqueConfundirCamara()
     {
-        Debug.Log("🎲 [Probabilidad] La bruja eligió: ¡Invertir controles!");
-
-        /*if (efectoControles != null)
-        {
-            efectoControles.ActivarInversion(4f); 
-        }*/
+        Debug.Log("🎲 [Probabilidad] La bruja eligió: ¡Confundir la cámara!");
         if (confusionCamara != null)
         {
-            // Duración: 3.5 segundos | Intensidad: 0.15f (puedes subirlo si quieres que tiemble más)
-            confusionCamara.ActivarSacudida(3.5f, 0.15f); 
+            // Duración: 3.5 segundos | Intensidad: 0.15f
+            confusionCamara.ActivarSacudida(3.5f, 0.15f);
         }
-
     }
 
-    IEnumerator CicloApariciones()
+    // ---------- Persecución final ----------
+
+    void IniciarPersecucionFinal()
     {
-        while (true)
+        DetenerCiclo();
+
+        estado = Estado.PersecucionFinal;
+        CambiarVisibilidad(true);
+        ReproducirAnimacion(animacionCorrer);
+
+        agente.speed = velocidadPersecucionFinal;
+        agente.angularSpeed = giroPersecucionFinal;
+        agente.acceleration = 30f;
+
+        if (miAudioSource != null)
         {
-            TeletransportarCercaDelJugador();
-
-            //yaSaboteoEnEstaAparicion = false;
-            ataqueElegido = Random.Range(0, 3); 
-            yaAtacoEnEstaAparicion = false;
-
-            CambiarVisibilidad(true);
-            estaAcechando = true;
-
-            if (miAudioSource != null)
-            {
-                miAudioSource.Play();
-            }
-            
-            yield return new WaitForSeconds(12f);
-
-            CambiarVisibilidad(false);
-            estaAcechando = false;
-            
-            yield return new WaitForSeconds(tiempoEntreApariciones);
+            miAudioSource.Play();
         }
+
+        Debug.Log("¡¡¡PERSECUCIÓN FINAL INICIADA!!!");
     }
 
-    void TeletransportarCercaDelJugador()
+    void ComprobarEspinas()
     {
-        if (jugador == null) return;
+        TrampaEspinas trampa = FindFirstObjectByType<TrampaEspinas>();
 
-        Vector2 circuloAleatorio = Random.insideUnitCircle.normalized * distanciaAparicion;
-        Vector3 posicionObjetivo = new Vector3(jugador.position.x + circuloAleatorio.x, jugador.position.y, jugador.position.z + circuloAleatorio.y);
-
-        NavMeshHit hit;
-        /*if (NavMesh.SamplePosition(posicionObjetivo, out hit, 5f, NavMesh.AllAreas))
+        if (trampa != null && Vector3.Distance(transform.position, trampa.transform.position) <= distanciaTrampa)
         {
-            agente.enabled = true; 
-            agente.Warp(hit.position);
-            agente.enabled = false; 
-        }*/
-        int mascaraPermitida = agente != null ? agente.areaMask : NavMesh.AllAreas;
-
-        if (NavMesh.SamplePosition(posicionObjetivo, out hit, 5f, mascaraPermitida))
-        {
-            agente.enabled = true; 
-            agente.Warp(hit.position);
-            agente.enabled = false; 
+            AtraparBruja();
         }
     }
 
+    void AtraparBruja()
+    {
+        estado = Estado.Atrapada;
+
+        agente.isStopped = true;
+        agente.velocity = Vector3.zero;
+
+        ReproducirAnimacion(animacionCaida);
+
+        Debug.Log("¡La bruja quedó atrapada en las espinas!");
+    }
+
+    public void RecibirAguaBendita(InventarioJugador inventarioJugador)
+    {
+        if (estado != Estado.Atrapada)
+        {
+            return;
+        }
+
+        inventarioJugador.ConsumirObjetoSeleccionado();
+
+        Debug.Log("¡La bruja recibió el Agua Bendita!");
+        DerrotarBruja();
+    }
+
+    void DerrotarBruja()
+    {
+        estado = Estado.Derrotada;
+        CambiarVisibilidad(false);
+
+        Debug.Log("¡La bruja fue derrotada!");
+    }
+
+    // ---------- Contacto con el jugador ----------
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (collision.gameObject.CompareTag("Player") || collision.transform == jugador)
+        {
+            EjecutarSusto();
+        }
+    }
+
+    void EjecutarSusto()
+    {
+        bool puedeAtrapar = estado == Estado.Acechando ||
+            estado == Estado.Observando ||
+            estado == Estado.PersecucionFinal;
+
+        if (miJumpscare == null || !puedeAtrapar)
+        {
+            return;
+        }
+
+        DetenerCiclo();
+        estado = Estado.Jumpscare;
+        agente.enabled = false;
+
+        if (miCollider != null) miCollider.enabled = false;
+
+        miJumpscare.ActivarJumpscareManualmente();
+    }
+
+    // ---------- Auxiliares ----------
+
+    // Enciende o apaga el modelo, el agente y el collider
     void CambiarVisibilidad(bool visible)
     {
         foreach (var r in renderers)
         {
-            if (r != null && !(r is ParticleSystemRenderer)) 
+            if (r != null && !(r is ParticleSystemRenderer))
                 r.enabled = visible;
         }
-        
+
         agente.enabled = visible;
 
         if (miCollider != null)
@@ -384,30 +391,15 @@ public class EnemigoAparece : MonoBehaviour
         }
     }
 
-    void OnCollisionEnter(Collision collision)
+    void ReproducirAnimacion(string nombre)
     {
-        /*if (collision.gameObject.CompareTag("Player") || collision.transform == jugador)
+        if (animatorBruja == null)
         {
-            EjecutarSusto();
-        }*/
-        //if (estaAtrapada) return;
-
-        if (iaActivada && (collision.gameObject.CompareTag("Player") || collision.transform == jugador))
-        {
-            EjecutarSusto();
+            Debug.LogError("No está asignado el Animator de la bruja.");
+            return;
         }
-    }
 
-    void EjecutarSusto()
-    {
-        if (miJumpscare != null && estaAcechando)
-        {
-            estaAcechando = false;
-            agente.enabled = false;
-
-            if (miCollider != null) miCollider.enabled = false;
-
-            miJumpscare.ActivarJumpscareManualmente();
-        }
+        animatorBruja.Play(nombre, 0, 0f);
+        animatorBruja.Update(0f);
     }
 }
