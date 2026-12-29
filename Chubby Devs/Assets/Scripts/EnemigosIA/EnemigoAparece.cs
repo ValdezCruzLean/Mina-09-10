@@ -9,10 +9,12 @@ public class EnemigoAparece : MonoBehaviour
         Dormida,          // Todavía no se activó la IA
         Oculta,           // Entre una aparición y la siguiente
         Acechando,        // Visible, persigue al jugador y puede atacar
+        Lanzando,         // Se detiene un momento para lanzar un hechizo
         Observando,       // Visible, quieta, mirando al jugador
         PersecucionFinal, // El jugador tiene los 3 objetos
         Espantada,        // Huye brevemente por la ruda, después retoma la persecución
-        Atrapada,         // Cayó en las espinas, espera el agua bendita
+        Saltando,         // En el aire hacia las espinas
+        Atrapada,         // Enredada en las espinas, espera el agua bendita
         Derrotada,
         Jumpscare         // Atrapó al jugador
     }
@@ -33,11 +35,19 @@ public class EnemigoAparece : MonoBehaviour
     public EfectoVisionJugador efectoVision;
     public EfectoConfusionCamara confusionCamara;
 
+    [Header("Lanzamiento de Hechizos")]
+    [Tooltip("Segundos de carga antes de que salga el hechizo")]
+    public float tiempoCarga = 0.7f;
+    [Tooltip("Segundos que sigue quieta después de lanzarlo")]
+    public float tiempoRecuperacion = 0.7f;
+
     [Header("Persecución Final")]
     public InventarioJugador inventario;
     public float velocidadPersecucionFinal = 6f;
     public float giroPersecucionFinal = 720f;
     public float distanciaTrampa = 1.5f;
+    [Tooltip("Desde qué distancia se lanza sobre las espinas si las tiene de frente")]
+    public float distanciaSalto = 3.5f;
 
     [Header("Ruda")]
     [Tooltip("Segundos que la ruda mantiene alejada a la bruja")]
@@ -49,6 +59,7 @@ public class EnemigoAparece : MonoBehaviour
     public Animator animatorBruja;
     public string animacionCorrer = "RUN";
     public string animacionQuieta = "IDLE";
+    public string animacionHechizo = "HECHIZO";
     public string animacionCaida = "DEATH";
 
     private Estado estado = Estado.Dormida;
@@ -64,6 +75,8 @@ public class EnemigoAparece : MonoBehaviour
     private JumpTrigger miJumpscare;
     private Collider miCollider;
     private AudioSource miAudioSource;
+    private EfectosHechizo efectos;
+    private EnredoEspinas enredo;
 
     void Start()
     {
@@ -72,6 +85,18 @@ public class EnemigoAparece : MonoBehaviour
         miJumpscare = GetComponent<JumpTrigger>();
         miCollider = GetComponent<Collider>();
         miAudioSource = GetComponent<AudioSource>();
+
+        efectos = GetComponent<EfectosHechizo>();
+        if (efectos == null)
+        {
+            efectos = gameObject.AddComponent<EfectosHechizo>();
+        }
+
+        enredo = GetComponent<EnredoEspinas>();
+        if (enredo == null)
+        {
+            enredo = gameObject.AddComponent<EnredoEspinas>();
+        }
 
         CambiarVisibilidad(false);
     }
@@ -112,7 +137,8 @@ public class EnemigoAparece : MonoBehaviour
 
     bool EnCicloNormal()
     {
-        return estado == Estado.Oculta || estado == Estado.Acechando || estado == Estado.Observando;
+        return estado == Estado.Oculta || estado == Estado.Acechando ||
+            estado == Estado.Lanzando || estado == Estado.Observando;
     }
 
     bool InventarioCompleto()
@@ -142,6 +168,12 @@ public class EnemigoAparece : MonoBehaviour
         {
             Aparecer();
             yield return new WaitForSeconds(duracionAparicion);
+
+            // Si justo está lanzando un hechizo, lo termina antes de desaparecer
+            while (estado == Estado.Lanzando)
+            {
+                yield return null;
+            }
 
             CambiarVisibilidad(false);
             estado = Estado.Oculta;
@@ -237,6 +269,68 @@ public class EnemigoAparece : MonoBehaviour
         if (Vector3.Distance(transform.position, jugador.position) > distanciaEfecto) return;
 
         yaAtacoEnEstaAparicion = true;
+
+        // Con la lámpara ya apagada ese hechizo no haría nada
+        if (ataqueElegido == 0 && (lamparaJugador == null || !lamparaJugador.lamparaEncendida)) return;
+
+        StartCoroutine(LanzarHechizo());
+    }
+
+    IEnumerator LanzarHechizo()
+    {
+        estado = Estado.Lanzando;
+        agente.ResetPath();
+        agente.velocity = Vector3.zero;
+
+        Color color = ColorHechizo();
+        ReproducirAnimacion(animacionHechizo);
+        efectos.IniciarCarga(color);
+
+        yield return EsperarLanzando(tiempoCarga);
+
+        // Se interrumpe si atrapó al jugador o empezó la persecución final
+        if (estado != Estado.Lanzando)
+        {
+            efectos.DetenerCarga();
+            yield break;
+        }
+
+        efectos.Disparar(color, jugador, AplicarHechizo);
+
+        yield return EsperarLanzando(tiempoRecuperacion);
+
+        if (estado == Estado.Lanzando)
+        {
+            estado = Estado.Acechando;
+            ReproducirAnimacion(animacionCorrer);
+        }
+    }
+
+    // Espera mirando al jugador; corta antes si cambia de estado
+    IEnumerator EsperarLanzando(float segundos)
+    {
+        while (segundos > 0f && estado == Estado.Lanzando)
+        {
+            MirarAlJugador();
+            segundos -= Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    Color ColorHechizo()
+    {
+        switch (ataqueElegido)
+        {
+            case 0: return efectos.colorLampara;
+            case 1: return efectos.colorCeguera;
+            default: return efectos.colorConfusion;
+        }
+    }
+
+    // Se llama cuando el proyectil llega al jugador
+    void AplicarHechizo()
+    {
+        if (estado == Estado.Jumpscare) return;
 
         switch (ataqueElegido)
         {
@@ -399,22 +493,66 @@ public class EnemigoAparece : MonoBehaviour
     {
         TrampaEspinas trampa = FindFirstObjectByType<TrampaEspinas>();
 
-        if (trampa != null && Vector3.Distance(transform.position, trampa.transform.position) <= distanciaTrampa)
+        if (trampa == null) return;
+
+        Vector3 haciaTrampa = trampa.transform.position - transform.position;
+        float distancia = haciaTrampa.magnitude;
+        haciaTrampa.y = 0f;
+        bool deFrente = Vector3.Angle(transform.forward, haciaTrampa) < 60f;
+
+        if (distancia <= distanciaTrampa || (distancia <= distanciaSalto && deFrente))
         {
-            AtraparBruja();
+            StartCoroutine(SaltarALasEspinas(trampa));
         }
     }
 
-    void AtraparBruja()
+    IEnumerator SaltarALasEspinas(TrampaEspinas trampa)
     {
+        estado = Estado.Saltando;
+
+        Vector3 destino = enredo.PuntoCaida(trampa);
+        if (NavMesh.SamplePosition(destino, out NavMeshHit suelo, 2f, agente.areaMask))
+        {
+            destino.y = suelo.position.y;
+        }
+
+        // Desde acá la mueve el salto, no el NavMesh
+        agente.enabled = false;
+
+        if (animatorBruja == null)
+        {
+            Debug.LogError("No está asignado el Animator de la bruja.");
+            yield return enredo.Saltar(destino, trampa);
+            estado = Estado.Atrapada;
+            yield break;
+        }
+
+        // El gesto del hechizo levanta los brazos: sirve para abalanzarse
+        animatorBruja.CrossFadeInFixedTime(animacionHechizo, 0.1f, 0, 0.3f);
+        yield return enredo.Saltar(destino, trampa);
+
         estado = Estado.Atrapada;
-
-        agente.isStopped = true;
-        agente.velocity = Vector3.zero;
-
-        ReproducirAnimacion(animacionCaida);
-
+        AgrandarColliderAtrapada();
         Debug.Log("¡La bruja quedó atrapada en las espinas!");
+
+        // Cae de rodillas y ahí empieza a forcejear
+        animatorBruja.CrossFadeInFixedTime(animacionCaida, 0.08f, 0, 0.35f);
+        yield return new WaitForSeconds(0.3f);
+
+        if (estado == Estado.Atrapada)
+        {
+            enredo.Enredar(trampa, animatorBruja, animacionCaida);
+        }
+    }
+
+    // De rodillas la cabeza queda más adelante: así el agua bendita también le pega ahí
+    void AgrandarColliderAtrapada()
+    {
+        if (miCollider is BoxCollider caja)
+        {
+            caja.center += Vector3.forward * 0.3f;
+            caja.size += Vector3.forward * 0.5f;
+        }
     }
 
     public void RecibirAguaBendita(InventarioJugador inventarioJugador)
@@ -433,6 +571,7 @@ public class EnemigoAparece : MonoBehaviour
     void DerrotarBruja()
     {
         estado = Estado.Derrotada;
+        enredo.Soltar();
         CambiarVisibilidad(false);
 
         Debug.Log("¡La bruja fue derrotada!");
@@ -451,6 +590,7 @@ public class EnemigoAparece : MonoBehaviour
     void EjecutarSusto()
     {
         bool puedeAtrapar = estado == Estado.Acechando ||
+            estado == Estado.Lanzando ||
             estado == Estado.Observando ||
             estado == Estado.PersecucionFinal;
 
