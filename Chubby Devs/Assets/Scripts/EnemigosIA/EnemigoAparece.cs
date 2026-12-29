@@ -41,11 +41,17 @@ public class EnemigoAparece : MonoBehaviour
     private AudioSource miAudioSource;
 
     private bool encuentroFinalIniciado = false;
-    /*[Header("Mecánica de Trampa")]
-    public string parametroAnimacionAtrapada = "Atrapada";
-    private bool estaAtrapada = false;*/
     private bool atrapada = false;
+    private bool puedeRecibirAgua = false;
     public float distanciaTrampa = 1.5f;
+
+    [Header("Animaciones de la Bruja")]
+    public Animator animatorBruja;
+
+    public string animacionCaida = "DEATH";
+    //public string animacionAtrapada = "ATRAPADA";
+
+    public float tiempoAnimacionCaida = 1.5f;
 
     void Start()
     {
@@ -129,6 +135,7 @@ public class EnemigoAparece : MonoBehaviour
         }
 
         atrapada = true;
+        puedeRecibirAgua = true;
 
         estaAcechando = false;
 
@@ -138,8 +145,59 @@ public class EnemigoAparece : MonoBehaviour
             agente.velocity = Vector3.zero;
         }
 
-        Debug.Log("¡La bruja quedó atrapada en las espinas!");
+        if (animatorBruja != null)
+        {
+            animatorBruja.Play(animacionCaida, 0, 0f);
+            animatorBruja.Update(0f);
+            Debug.Log("Animación de caída iniciada.");
+
+            //StartCoroutine(AnimacionBrujaAtrapada());
         }
+        else
+        {
+            Debug.LogError("No está asignado el Animator de la bruja.");
+        }
+
+        Debug.Log("¡La bruja quedó atrapada en las espinas!");
+    }
+
+    public void RecibirAguaBendita(InventarioJugador inventarioJugador)
+    {
+        if (!puedeRecibirAgua)
+        {
+            return;
+        }
+
+        puedeRecibirAgua = false;
+
+        inventarioJugador.ConsumirObjetoSeleccionado();
+
+        Debug.Log("¡La bruja recibió el Agua Bendita!");
+        DerrotarBruja();
+    }
+
+    void DerrotarBruja()
+    {
+        atrapada = true;
+        persecucionFinal = false;
+        estaAcechando = false;
+
+        if (agente != null)
+        {
+            agente.isStopped = true;
+            agente.velocity = Vector3.zero;
+            agente.enabled = false;
+        }
+
+        if (miCollider != null)
+        {
+            miCollider.enabled = false;
+        }
+
+        CambiarVisibilidad(false);
+
+        Debug.Log("¡La bruja fue derrotada!");
+    }
 
     void Update()
     {
