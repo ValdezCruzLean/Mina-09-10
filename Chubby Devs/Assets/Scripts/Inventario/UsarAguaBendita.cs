@@ -61,7 +61,8 @@ public class UsarAguaBendita : MonoBehaviour
 
         RaycastHit hit;
 
-        if (Physics.Raycast(rayo, out hit, distanciaUso))
+        // Ignora triggers: el de las espinas tapa a la bruja cuando está enredada
+        if (Physics.Raycast(rayo, out hit, distanciaUso, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
             EnemigoAparece bruja = hit.collider.GetComponentInParent<EnemigoAparece>();
 
