@@ -9,6 +9,7 @@ public class EnemigoAparece : MonoBehaviour
         Dormida,          // Todavía no se activó la IA
         Oculta,           // Entre una aparición y la siguiente
         Acechando,        // Visible, persigue al jugador y puede atacar
+        Lanzando,         // Se detiene un momento para lanzar un hechizo
         Observando,       // Visible, quieta, mirando al jugador
         PersecucionFinal, // El jugador tiene los 3 objetos
         Espantada,        // Huye brevemente por la ruda, después retoma la persecución
@@ -33,6 +34,12 @@ public class EnemigoAparece : MonoBehaviour
     public EfectoVisionJugador efectoVision;
     public EfectoConfusionCamara confusionCamara;
 
+    [Header("Lanzamiento de Hechizos")]
+    [Tooltip("Segundos de carga antes de que salga el hechizo")]
+    public float tiempoCarga = 0.7f;
+    [Tooltip("Segundos que sigue quieta después de lanzarlo")]
+    public float tiempoRecuperacion = 0.7f;
+
     [Header("Persecución Final")]
     public InventarioJugador inventario;
     public float velocidadPersecucionFinal = 6f;
@@ -49,6 +56,7 @@ public class EnemigoAparece : MonoBehaviour
     public Animator animatorBruja;
     public string animacionCorrer = "RUN";
     public string animacionQuieta = "IDLE";
+    public string animacionHechizo = "HECHIZO";
     public string animacionCaida = "DEATH";
 
     private Estado estado = Estado.Dormida;
@@ -64,6 +72,7 @@ public class EnemigoAparece : MonoBehaviour
     private JumpTrigger miJumpscare;
     private Collider miCollider;
     private AudioSource miAudioSource;
+    private EfectosHechizo efectos;
 
     void Start()
     {
@@ -72,6 +81,12 @@ public class EnemigoAparece : MonoBehaviour
         miJumpscare = GetComponent<JumpTrigger>();
         miCollider = GetComponent<Collider>();
         miAudioSource = GetComponent<AudioSource>();
+
+        efectos = GetComponent<EfectosHechizo>();
+        if (efectos == null)
+        {
+            efectos = gameObject.AddComponent<EfectosHechizo>();
+        }
 
         CambiarVisibilidad(false);
     }
@@ -112,7 +127,8 @@ public class EnemigoAparece : MonoBehaviour
 
     bool EnCicloNormal()
     {
-        return estado == Estado.Oculta || estado == Estado.Acechando || estado == Estado.Observando;
+        return estado == Estado.Oculta || estado == Estado.Acechando ||
+            estado == Estado.Lanzando || estado == Estado.Observando;
     }
 
     bool InventarioCompleto()
@@ -142,6 +158,12 @@ public class EnemigoAparece : MonoBehaviour
         {
             Aparecer();
             yield return new WaitForSeconds(duracionAparicion);
+
+            // Si justo está lanzando un hechizo, lo termina antes de desaparecer
+            while (estado == Estado.Lanzando)
+            {
+                yield return null;
+            }
 
             CambiarVisibilidad(false);
             estado = Estado.Oculta;
@@ -237,6 +259,68 @@ public class EnemigoAparece : MonoBehaviour
         if (Vector3.Distance(transform.position, jugador.position) > distanciaEfecto) return;
 
         yaAtacoEnEstaAparicion = true;
+
+        // Con la lámpara ya apagada ese hechizo no haría nada
+        if (ataqueElegido == 0 && (lamparaJugador == null || !lamparaJugador.lamparaEncendida)) return;
+
+        StartCoroutine(LanzarHechizo());
+    }
+
+    IEnumerator LanzarHechizo()
+    {
+        estado = Estado.Lanzando;
+        agente.ResetPath();
+        agente.velocity = Vector3.zero;
+
+        Color color = ColorHechizo();
+        ReproducirAnimacion(animacionHechizo);
+        efectos.IniciarCarga(color);
+
+        yield return EsperarLanzando(tiempoCarga);
+
+        // Se interrumpe si atrapó al jugador o empezó la persecución final
+        if (estado != Estado.Lanzando)
+        {
+            efectos.DetenerCarga();
+            yield break;
+        }
+
+        efectos.Disparar(color, jugador, AplicarHechizo);
+
+        yield return EsperarLanzando(tiempoRecuperacion);
+
+        if (estado == Estado.Lanzando)
+        {
+            estado = Estado.Acechando;
+            ReproducirAnimacion(animacionCorrer);
+        }
+    }
+
+    // Espera mirando al jugador; corta antes si cambia de estado
+    IEnumerator EsperarLanzando(float segundos)
+    {
+        while (segundos > 0f && estado == Estado.Lanzando)
+        {
+            MirarAlJugador();
+            segundos -= Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    Color ColorHechizo()
+    {
+        switch (ataqueElegido)
+        {
+            case 0: return efectos.colorLampara;
+            case 1: return efectos.colorCeguera;
+            default: return efectos.colorConfusion;
+        }
+    }
+
+    // Se llama cuando el proyectil llega al jugador
+    void AplicarHechizo()
+    {
+        if (estado == Estado.Jumpscare) return;
 
         switch (ataqueElegido)
         {
@@ -451,6 +535,7 @@ public class EnemigoAparece : MonoBehaviour
     void EjecutarSusto()
     {
         bool puedeAtrapar = estado == Estado.Acechando ||
+            estado == Estado.Lanzando ||
             estado == Estado.Observando ||
             estado == Estado.PersecucionFinal;
 
