@@ -456,8 +456,10 @@ public class FirstPersonController : MonoBehaviour
             //Variable propia
             float rtValue = Input.GetAxis("RightTrigger");
             bool sprintInput = Input.GetKey(sprintKey) || rtValue > 0.2f;
+            // Sin dirección no hay sprint: evita gastar estamina estando quieto
+            bool hayMovimiento = targetVelocity != Vector3.zero;
             // All movement calculations shile sprint is active
-            if (enableSprint && sprintInput && sprintRemaining > 0f && !isSprintCooldown)
+            if (enableSprint && sprintInput && hayMovimiento && sprintRemaining > 0f && !isSprintCooldown)
             {
                 targetVelocity = transform.TransformDirection(targetVelocity) * sprintSpeed;
 

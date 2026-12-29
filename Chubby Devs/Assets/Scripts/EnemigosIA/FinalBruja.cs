@@ -7,20 +7,24 @@ public class FinalBruja : MonoBehaviour
 
     private bool jugadorLlego = false;
 
-    private void OnTriggerEnter(Collider other)
+    // Stay en lugar de Enter: si la persecución empieza con el jugador
+    // ya parado dentro del trigger, también se detecta
+    private void OnTriggerStay(Collider other)
     {
-        if (jugadorLlego)
+        if (jugadorLlego || !other.CompareTag("Player"))
         {
             return;
         }
 
-        if (other.CompareTag("Player"))
+        if (bruja == null || !bruja.EnPersecucionFinal)
         {
-            jugadorLlego = true;
-
-            colocarEspinas.puedeColocar = true;
-
-            Debug.Log("El jugador llegó al lugar final. ¡Puede preparar la trampa!");
+            return;
         }
+
+        jugadorLlego = true;
+
+        colocarEspinas.puedeColocar = true;
+
+        Debug.Log("El jugador llegó al lugar final. ¡Puede preparar la trampa!");
     }
 }

@@ -1858,9 +1858,45 @@ PrefabInstance:
       propertyPath: holdToCrouch
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4459864850019384740, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      propertyPath: sprintCooldown
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4459864850019384740, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      propertyPath: unlimitedSprint
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4459864850019384750, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
       propertyPath: m_Name
       value: FirstPersonController
+      objectReference: {fileID: 0}
+    - target: {fileID: 4459864850831721275, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.76136
+      objectReference: {fileID: 0}
+    - target: {fileID: 4459864850831721275, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.76136
+      objectReference: {fileID: 0}
+    - target: {fileID: 4459864850831721275, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.76136
+      objectReference: {fileID: 0}
+    - target: {fileID: 4459864850831721275, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -321
+      objectReference: {fileID: 0}
+    - target: {fileID: 4459864850831721275, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -54
+      objectReference: {fileID: 0}
+    - target: {fileID: 4459864850888339818, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4459864851397454630, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4611675659839702668, guid: 6bacecc4f3df9584198879c73a6b6c36, type: 3}
       propertyPath: imagenUI
@@ -6561,6 +6597,7 @@ GameObject:
   m_Component:
   - component: {fileID: 117921525}
   - component: {fileID: 117921526}
+  - component: {fileID: 117921527}
   m_Layer: 0
   m_Name: UsarAguaBendita
   m_TagString: Untagged
@@ -6598,6 +6635,21 @@ MonoBehaviour:
   camaraJugador: {fileID: 1082819078}
   inventario: {fileID: 136177886}
   distanciaUso: 5
+--- !u!114 &117921527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117921524}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0058f22dc57890842b7efd24814a6002, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  inventario: {fileID: 136177886}
+  bruja: {fileID: 441550002}
+  distanciaUso: 8
 --- !u!1 &124124495
 GameObject:
   m_ObjectHideFlags: 0
@@ -7090,7 +7142,7 @@ MonoBehaviour:
   iconoSlot3: {fileID: 71260987}
   iconoEspinas: {fileID: 21300000, guid: ed3376f77e9f9734faeb6f2e0bc3e2bf, type: 3}
   iconoAguaBendita: {fileID: 21300000, guid: 21adcbdd6b3566e49a6cbe8fd49fe131, type: 3}
-  iconoObjeto3: {fileID: 21300000, guid: a1772fe3b3e706d44a019cfb3562f452, type: 3}
+  iconoRuda: {fileID: 21300000, guid: a1772fe3b3e706d44a019cfb3562f452, type: 3}
   seleccionSlot1: {fileID: 312309410}
   seleccionSlot2: {fileID: 563584366}
   seleccionSlot3: {fileID: 503405128}
@@ -19977,6 +20029,8 @@ MonoBehaviour:
   jugador: {fileID: 817032546}
   distanciaAparicion: 13
   tiempoEntreApariciones: 10
+  duracionAparicion: 12
+  probabilidadObservar: 0.5
   distanciaEfecto: 5
   lamparaJugador: {fileID: 1949272041}
   efectoVision: {fileID: 1082819088}
@@ -19985,9 +20039,12 @@ MonoBehaviour:
   velocidadPersecucionFinal: 6
   giroPersecucionFinal: 720
   distanciaTrampa: 1.5
+  duracionEspanto: 5
+  distanciaHuida: 12
   animatorBruja: {fileID: 441550013}
+  animacionCorrer: RUN
+  animacionQuieta: IDLE
   animacionCaida: DEATH
-  tiempoAnimacionCaida: 2
 --- !u!195 &441550003
 NavMeshAgent:
   m_ObjectHideFlags: 0

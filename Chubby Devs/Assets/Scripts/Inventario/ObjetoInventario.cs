@@ -9,5 +9,5 @@ public enum TipoObjeto
 {
     Espinas,
     AguaBendita,
-    Objeto3
+    Ruda
 }
