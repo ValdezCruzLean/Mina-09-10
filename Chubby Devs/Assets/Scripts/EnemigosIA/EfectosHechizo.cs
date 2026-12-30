@@ -175,12 +175,20 @@ public class EfectosHechizo : MonoBehaviour
 
     void CrearMaterial()
     {
+        material = CrearMaterialParticula(out textura);
+    }
+
+    // También lo usa ManoObjetos
+    public static Material CrearMaterialParticula(out Texture2D textura)
+    {
+        textura = null;
+
         // En Resources para que el shader también se incluya en la build
         Material original = Resources.Load<Material>("ParticulaHechizo");
         if (original == null)
         {
             Debug.LogError("Falta el material Resources/ParticulaHechizo.");
-            return;
+            return null;
         }
 
         // Círculo difuminado, así las partículas no se ven cuadradas
@@ -199,8 +207,9 @@ public class EfectosHechizo : MonoBehaviour
         }
         textura.Apply();
 
-        material = new Material(original);
+        Material material = new Material(original);
         material.SetTexture("_BaseMap", textura);
+        return material;
     }
 
     ParticleSystem CrearCarga(string nombre)

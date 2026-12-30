@@ -23,6 +23,9 @@ public class InventarioJugador : MonoBehaviour
 
     public int slotSeleccionado = 1;
 
+    // Mano derecha que muestra el objeto seleccionado
+    public ManoObjetos Mano { get; private set; }
+
     void Start()
     {
         iconoSlot1.gameObject.SetActive(false);
@@ -34,6 +37,12 @@ public class InventarioJugador : MonoBehaviour
         seleccionSlot3.SetActive(false);
 
         slotSeleccionado = 0;
+
+        Mano = GetComponent<ManoObjetos>();
+        if (Mano == null)
+        {
+            Mano = gameObject.AddComponent<ManoObjetos>();
+        }
     }
 
  
@@ -136,14 +145,19 @@ public class InventarioJugador : MonoBehaviour
         }
     }
 
+    // Devuelve null si no hay nada seleccionado
+    public GameObject ObjetoSeleccionado()
+    {
+        if (slotSeleccionado == 1) return objetoSlot1;
+        if (slotSeleccionado == 2) return objetoSlot2;
+        if (slotSeleccionado == 3) return objetoSlot3;
+        return null;
+    }
+
     // Indica si el objeto del slot seleccionado es del tipo pedido
     public bool TieneSeleccionado(TipoObjeto tipo)
     {
-        GameObject objeto = null;
-
-        if (slotSeleccionado == 1) objeto = objetoSlot1;
-        else if (slotSeleccionado == 2) objeto = objetoSlot2;
-        else if (slotSeleccionado == 3) objeto = objetoSlot3;
+        GameObject objeto = ObjetoSeleccionado();
 
         if (objeto == null)
         {

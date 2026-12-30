@@ -41,9 +41,16 @@ public class JumpTrigger : MonoBehaviour
         {
             JumpCam.SetActive(true);
         }
-        OnTriggerEnter(null); 
+        IniciarSusto(GetComponent<JumpscareBruja>());
     }
+
+    // Lo usan los activadores de los otros monstruos
     void OnTriggerEnter(Collider other)
+    {
+        IniciarSusto(null);
+    }
+
+    void IniciarSusto(JumpscareBruja primerPlano)
     {
         Scream.Play();
         JumpCam.SetActive(true);
@@ -56,11 +63,24 @@ public class JumpTrigger : MonoBehaviour
             otroHUD.SetActive(false);
 
 
-        enemyScript.TriggerJump();
+        bool enPrimerPlano = primerPlano != null && primerPlano.Iniciar(
+            JumpCam.GetComponent<Camera>(), GetComponent<EnemigoAparece>().animatorBruja,
+            GetComponent<EnemigoAparece>().animacionHechizo, enemyScript.gameObject.layer);
+
+        if (enPrimerPlano)
+        {
+            // Reemplaza al modelo del susto original
+            enemyScript.gameObject.SetActive(false);
+        }
+        else
+        {
+            enemyScript.TriggerJump();
+            StartCoroutine(JumpCam.GetComponent<CameraShake>().Shake(1.0f, 0.3f));
+        }
+
         movimientoJugador.GetComponent<FirstPersonController>().enabled = false;
         //FlashImg.SetActive(true);
         //StartCoroutine(ShowBloodSplash());
-        StartCoroutine(JumpCam.GetComponent<CameraShake>().Shake(1.0f, 0.3f));
 
         if (bloodSplash != null)
             //StartCoroutine(ShowBloodSplash());
