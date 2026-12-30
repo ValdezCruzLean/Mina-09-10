@@ -54,6 +54,8 @@ public class UsarAguaBendita : MonoBehaviour
             return;
         }
 
+        inventario.Mano.AnimarUso(TipoObjeto.AguaBendita);
+
         Ray rayo = new Ray(
             camaraJugador.transform.position,
             camaraJugador.transform.forward

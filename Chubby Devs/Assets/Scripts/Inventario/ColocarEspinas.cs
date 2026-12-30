@@ -140,6 +140,8 @@ public class ColocarEspinas : MonoBehaviour
 
     colocandoEspinas = false;
 
+    inventario.Mano.AnimarUso(TipoObjeto.Espinas);
+
     // Consumimos las espinas del inventario
     inventario.ConsumirObjetoSeleccionado();
 }

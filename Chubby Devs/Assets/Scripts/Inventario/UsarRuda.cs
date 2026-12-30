@@ -30,6 +30,8 @@ public class UsarRuda : MonoBehaviour
             return;
         }
 
+        inventario.Mano.AnimarUso(TipoObjeto.Ruda);
+
         // No hace falta apuntar: alcanza con que la bruja esté cerca
         if (Vector3.Distance(transform.position, bruja.transform.position) > distanciaUso)
         {

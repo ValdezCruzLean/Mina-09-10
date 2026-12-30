@@ -98,6 +98,12 @@ public class EnemigoAparece : MonoBehaviour
             enredo = gameObject.AddComponent<EnredoEspinas>();
         }
 
+        // Lo usa JumpTrigger cuando la bruja atrapa al jugador
+        if (GetComponent<JumpscareBruja>() == null)
+        {
+            gameObject.AddComponent<JumpscareBruja>();
+        }
+
         CambiarVisibilidad(false);
     }
 
