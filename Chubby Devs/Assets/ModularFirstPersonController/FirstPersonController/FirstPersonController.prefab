@@ -1994,6 +1994,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2624155396895308377}
   - component: {fileID: 1704107482861796319}
+  - component: {fileID: 6120984417350927713}
   m_Layer: 0
   m_Name: brazos2
   m_TagString: Untagged
@@ -2040,6 +2041,32 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &6120984417350927713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4754026259037215845}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a146d1a803ea3e794d76f834c0e84f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  peso: 1
+  rigidez: 9
+  atrasoGiro: 0.02
+  atrasoMaximo: 8
+  golpePaso: 0.22
+  caidaCorrer: 2.5
+  golpeCaida: 0.2
+  largo: 0.45
+  inercia: 0.18
+  envionPaso: 0.3
+  frenado: 1.1
+  anguloMaximo: 38
+  velocidadCaminar: 5
+  velocidadCorrer: 7
 --- !u!1 &4970262234823008512
 GameObject:
   m_ObjectHideFlags: 0
