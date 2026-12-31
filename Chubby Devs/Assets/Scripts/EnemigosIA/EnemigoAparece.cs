@@ -19,6 +19,9 @@ public class EnemigoAparece : MonoBehaviour
         Jumpscare         // Atrapó al jugador
     }
 
+    // Avisa cuando la derrotan: DesbloquearZona abre la barrera
+    public event System.Action AlSerDerrotada;
+
     public Transform jugador;
     public float distanciaAparicion = 10f;
     public float tiempoEntreApariciones = 15f;
@@ -581,6 +584,7 @@ public class EnemigoAparece : MonoBehaviour
         CambiarVisibilidad(false);
 
         Debug.Log("¡La bruja fue derrotada!");
+        AlSerDerrotada?.Invoke();
     }
 
     // ---------- Contacto con el jugador ----------
