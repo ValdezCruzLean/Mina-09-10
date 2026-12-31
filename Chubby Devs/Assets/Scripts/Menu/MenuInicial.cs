@@ -24,6 +24,8 @@ public class MenuInicial : MonoBehaviour
     }
     public void ReiniciarPrimerNivel()
     {
+        if (Partida.Reintentar()) return; // Vuelve al último checkpoint
+
         SceneManager.LoadScene("Escena_prueba");
     }
     public void JugarMina()

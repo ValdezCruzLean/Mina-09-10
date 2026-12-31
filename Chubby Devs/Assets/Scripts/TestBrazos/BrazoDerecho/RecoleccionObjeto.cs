@@ -14,7 +14,7 @@ public class RecoleccionObjeto : MonoBehaviour
     //[SerializeField] Text recogerLampara, recogerAceite;
     [SerializeField] TextMeshProUGUI recogerLampara, recogerAceite;
     public GameObject imagenUI;
-    private bool mensajeLamparaMostrado = false;
+    public bool ConsejoAceiteMostrado { get; set; } // Lo guarda PuntosDeGuardado
     public bool manoActivadorYaEncendida = false;
 
     private void Update()
@@ -95,10 +95,10 @@ public class RecoleccionObjeto : MonoBehaviour
                     Destroy(hit.collider.gameObject);
                     canvasFosforos.SumarFosforo();
 
-                    if (OnboardingManager.Instance != null && !mensajeLamparaMostrado)
+                    if (OnboardingManager.Instance != null && !ConsejoAceiteMostrado)
                     {
                         OnboardingManager.Instance.MostrarConsejo("Aceite obtenido. Presiona {LIGHT} para encender la lámpara.");
-                        mensajeLamparaMostrado = true;
+                        ConsejoAceiteMostrado = true;
                     }
 
                     imagenUI.SetActive(false);

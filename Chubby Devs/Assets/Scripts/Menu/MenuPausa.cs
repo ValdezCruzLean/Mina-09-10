@@ -25,6 +25,9 @@ public class MenuPausa : MonoBehaviour
     }
     void Update()
     {
+        // Con el mapa abierto, Escape/Start solo cierra el mapa
+        if (MapController.BloqueaMenus) return;
+
         bool pausaInput =
         Input.GetKeyDown(KeyCode.Escape) ||
         Input.GetKeyDown(KeyCode.JoystickButton7);

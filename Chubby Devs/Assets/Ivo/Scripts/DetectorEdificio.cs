@@ -30,6 +30,7 @@ public class DetectorEdificio : MonoBehaviour
             buildingNameText.gameObject.SetActive(true);
             timer = 0f;
 
+            building.Visitado = true;
             other.enabled = false;
         }
     }

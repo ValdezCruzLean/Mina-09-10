@@ -13,6 +13,16 @@ public class DesaparicionYuyo : MonoBehaviour
 
     public NPCDialogue npcDialogue;
 
+    public bool YaSeFue => contadorEntradas > 0;
+
+    // Al cargar un checkpoint: Yuyo ya había desaparecido
+    public void RestaurarSalida()
+    {
+        contadorEntradas = 1;
+        if (objetoADesaparecer != null)
+            objetoADesaparecer.SetActive(false);
+    }
+
     void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;

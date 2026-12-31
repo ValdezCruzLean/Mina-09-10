@@ -16,6 +16,14 @@ public class SaveSystemSimple : MonoBehaviour
 
     public void GuardarPosicion()
     {
+        // Si la escena tiene checkpoints se guarda todo el progreso, no solo la posición
+        if (PuntosDeGuardado.Instancia != null)
+        {
+            PuntosDeGuardado.Instancia.GuardarManual();
+            return;
+        }
+        Partida.UsarGuardadoSimple();
+
         Vector3 pos = cuerpoDelJugador.position;
         PlayerPrefs.SetFloat("posX", pos.x);
         PlayerPrefs.SetFloat("posY", pos.y);

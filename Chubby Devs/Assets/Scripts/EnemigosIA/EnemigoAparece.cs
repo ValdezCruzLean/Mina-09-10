@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using System.Collections;
 
-public class EnemigoAparece : MonoBehaviour
+public class EnemigoAparece : MonoBehaviour, IJefe
 {
     private enum Estado
     {
@@ -68,6 +68,8 @@ public class EnemigoAparece : MonoBehaviour
     private Estado estado = Estado.Dormida;
     // Espantada sigue contando como persecución: solo es una pausa
     public bool EnPersecucionFinal => estado == Estado.PersecucionFinal || estado == Estado.Espantada;
+
+    public bool Derrotada => estado == Estado.Derrotada;
 
     private int ataqueElegido;
     private bool yaAtacoEnEstaAparicion = false;
@@ -585,6 +587,12 @@ public class EnemigoAparece : MonoBehaviour
 
         Debug.Log("¡La bruja fue derrotada!");
         AlSerDerrotada?.Invoke();
+    }
+
+    // Al cargar un checkpoint posterior a la pelea: también abre la barrera
+    public void RestaurarDerrota()
+    {
+        DerrotarBruja();
     }
 
     // ---------- Contacto con el jugador ----------

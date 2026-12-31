@@ -272,6 +272,12 @@ public class NPCDialogue : MonoBehaviour
         return false;
     }
 
+    // Al cargar un checkpoint: la charla ya ocurrió
+    public void RestaurarCompletado()
+    {
+        dialogoCompletado = true;
+    }
+
     void ActivarObjetivoLampara()
     {
         if (scriptRecoleccion != null)

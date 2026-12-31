@@ -11,7 +11,7 @@ public class CanvasFosforos : MonoBehaviour
     public bool quiereEncenderLampara = false;
 
     //Onboarding
-    private bool tutorialMapaMostrado = false;
+    public bool TutorialMapaMostrado { get; set; } // Lo guarda PuntosDeGuardado
 
     private void Start()
     {
@@ -31,12 +31,12 @@ public class CanvasFosforos : MonoBehaviour
                 quiereEncenderLampara = true;
                 TimeLight.Instance.MostrarBarraCompleta();
 
-                if (!tutorialMapaMostrado)
+                if (!TutorialMapaMostrado)
                 {
                     if (OnboardingManager.Instance != null)
                     {
                         OnboardingManager.Instance.MostrarConsejo("Abre y cierra el mapa con {MAP}.");
-                        tutorialMapaMostrado = true;
+                        TutorialMapaMostrado = true;
                     }
                 }
             }

@@ -19,7 +19,7 @@ public class NoteHUD : MonoBehaviour
     [SerializeField] private TextMeshProUGUI textoFlechaIzq;
     [SerializeField] private TextMeshProUGUI textoFlechaDer;
 
-    private bool tutorialNotasMostrado = false;
+    public bool TutorialNotasMostrado { get; set; } // Lo guarda PuntosDeGuardado
 
     void Awake()
     {
@@ -31,6 +31,8 @@ public class NoteHUD : MonoBehaviour
 
     void Update()
     {
+        if (MapController.BloqueaMenus) return;
+
          bool toggleHUD =
         Input.GetKeyDown(KeyCode.Tab) ||
         Input.GetKeyDown(KeyCode.JoystickButton2); // 🎮 X
@@ -115,7 +117,7 @@ public class NoteHUD : MonoBehaviour
         Time.timeScale = 1f;
 
         // --- LÓGICA DE ONBOARDING AL CERRAR ---
-        if (!tutorialNotasMostrado)
+        if (!TutorialNotasMostrado)
         {
             if (OnboardingManager.Instance != null)
             {
@@ -124,7 +126,7 @@ public class NoteHUD : MonoBehaviour
                     : "Abre/Cierra notas con {CLOSE}. Alterna con {PREV} y {NEXT}";
 
                 OnboardingManager.Instance.MostrarConsejo(mensaje);
-                tutorialNotasMostrado = true;
+                TutorialNotasMostrado = true;
             }
         }
     }

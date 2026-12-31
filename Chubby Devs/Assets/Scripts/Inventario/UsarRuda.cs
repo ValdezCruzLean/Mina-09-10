@@ -17,6 +17,8 @@ public class UsarRuda : MonoBehaviour
 
     void Update()
     {
+        if (MapController.BloqueaMenus) return; // El clic es para el mapa
+
         if (Input.GetKeyDown(KeyCode.Mouse0))
         {
             Usar();

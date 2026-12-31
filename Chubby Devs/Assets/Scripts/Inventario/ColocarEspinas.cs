@@ -15,6 +15,8 @@ public class ColocarEspinas : MonoBehaviour
 
     void Update()
     {
+        if (MapController.BloqueaMenus) return; // El clic es para el mapa
+
         if (inventario == null)
         {
             return;
